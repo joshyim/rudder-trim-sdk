@@ -6,8 +6,8 @@ import asyncpg
 
 from .models import TaskResponse, EvalRun, Trace, Span
 
-class EvalHarnessClient:
-    """Client for interacting with the evaluation database."""
+class RudderTrimClient:
+    """Client for interacting with the Rudder Trim database."""
 
     def __init__(self, pool: asyncpg.Pool):
         self.pool = pool

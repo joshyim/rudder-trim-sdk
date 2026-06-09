@@ -1,5 +1,5 @@
-from eval_harness.client import EvalHarnessClient
-from eval_harness.models import (
+from rudder_trim.client import RudderTrimClient
+from rudder_trim.models import (
     TaskCreate,
     TaskResponse,
     TraceMessage,
@@ -9,7 +9,7 @@ from eval_harness.models import (
 )
 
 __all__ = [
-    "EvalHarnessClient",
+    "RudderTrimClient",
     "TaskCreate",
     "TaskResponse",
     "TraceMessage",
