@@ -7,7 +7,7 @@ name = "rudder-trim"
 version = "0.1.0"
 description = "Python SDK client for logging telemetry traces and spans to the Rudder Trim Backend"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "asyncpg>=0.31.0",
     "pydantic>=2.13.4",
