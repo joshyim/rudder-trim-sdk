@@ -8,6 +8,7 @@ class TaskCreate(BaseModel):
     title: str = Field(..., description="Title of the evaluation task.")
     input: str = Field(..., description="The query/input to be evaluated.")
     acceptable_response: Optional[str] = Field(None, description="Human-readable text describing a good answer.")
+    org_id: Optional[UUID] = Field(None, description="The organization that owns this task.")
 
 class TaskResponse(TaskCreate):
     """Schema representing an evaluation task as returned from the DB."""
@@ -21,6 +22,7 @@ class TraceMessage(BaseModel):
 
 class EvalRun(BaseModel):
     id: UUID
+    org_id: Optional[UUID] = None
     initiated_at: datetime
     started_at: Optional[datetime] = None
     ended_at: Optional[datetime] = None
@@ -28,7 +30,7 @@ class EvalRun(BaseModel):
     status: str
 
 class Trace(BaseModel):
-    """A pipeline execution trace. task_id and eval_run_id are nullable for passive (non-eval) executions."""
+    """A pipeline execution trace."""
     id: UUID
     task_id: Optional[UUID] = None
     eval_run_id: Optional[UUID] = None
@@ -37,6 +39,10 @@ class Trace(BaseModel):
     started_at: datetime
     ended_at: Optional[datetime] = None
     error: Optional[str] = None
+    org_id: Optional[UUID] = None
+    service_name: Optional[str] = None
+    environment: Optional[str] = None
+    api_key_id: Optional[UUID] = None
 
 class Span(BaseModel):
     """An individual execution span within a trace."""
