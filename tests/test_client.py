@@ -95,7 +95,7 @@ async def test_record_trace(mock_pool_and_conn):
     mock_conn.execute.assert_called_once()
     args = mock_conn.execute.call_args[0]
     assert "INSERT INTO traces" in args[0]
-    assert args[1] == trace_id
+    assert args[1] == str(trace_id)
     assert args[2] == task_id
     assert args[9] == org_uuid
     assert args[10] == "test-svc"
@@ -118,6 +118,7 @@ async def test_record_span(mock_pool_and_conn):
     mock_conn.execute.assert_called_once()
     args = mock_conn.execute.call_args[0]
     assert "INSERT INTO spans" in args[0]
-    assert args[1] == span_id
-    assert args[2] == trace_id
+    assert args[1] == str(span_id)
+    assert args[2] == str(trace_id)
     assert args[4] == "test_span"
+

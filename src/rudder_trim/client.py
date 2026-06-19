@@ -1,5 +1,5 @@
 import json
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Union
 from datetime import datetime
 from uuid import UUID, uuid4
 import asyncpg
@@ -63,41 +63,63 @@ class RudderTrimClient:
 
     async def record_trace(
         self,
-        trace_id: UUID,
-        input_msg: Dict[str, Any],
+        trace_id: Union[str, UUID],
+        input_msg: Optional[Dict[str, Any]] = None,
         task_id: Optional[UUID] = None,
         eval_run_id: Optional[UUID] = None,
         response_msg: Optional[Dict[str, Any]] = None,
-        started_at: datetime = None,
+        started_at: Optional[datetime] = None,
         ended_at: Optional[datetime] = None,
         error: Optional[str] = None,
         org_id: Optional[UUID] = None,
         service_name: Optional[str] = None,
         environment: Optional[str] = None,
-        api_key_id: Optional[UUID] = None
+        api_key_id: Optional[UUID] = None,
+        # OTel specific parameters
+        service_version: Optional[str] = None,
+        start_time: Optional[datetime] = None,
+        end_time: Optional[datetime] = None,
+        duration_ms: Optional[int] = None,
+        span_count: int = 0,
+        status: Optional[str] = None,
+        resource_attributes: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Store a top-level trace for a task execution."""
         target_org_id = org_id or UUID("00000000-0000-0000-0000-000000000000")
         query = """
-            INSERT INTO traces (id, task_id, eval_run_id, input, response, started_at, ended_at, error, org_id, service_name, environment, api_key_id)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            INSERT INTO traces (
+                id, task_id, eval_run_id, input, response, started_at, ended_at, error, org_id, service_name, environment, api_key_id,
+                service_version, start_time, end_time, duration_ms, span_count, status, resource_attributes
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
             ON CONFLICT (id) DO UPDATE SET
                 task_id = COALESCE(EXCLUDED.task_id, traces.task_id),
                 eval_run_id = COALESCE(EXCLUDED.eval_run_id, traces.eval_run_id),
                 input = COALESCE(EXCLUDED.input, traces.input),
                 response = COALESCE(EXCLUDED.response, traces.response),
-                started_at = LEAST(EXCLUDED.started_at, traces.started_at),
-                ended_at = COALESCE(EXCLUDED.ended_at, traces.ended_at),
+                started_at = LEAST(COALESCE(EXCLUDED.started_at, EXCLUDED.start_time, traces.started_at), traces.started_at),
+                ended_at = GREATEST(COALESCE(EXCLUDED.ended_at, EXCLUDED.end_time, traces.ended_at), traces.ended_at),
                 error = COALESCE(EXCLUDED.error, traces.error),
                 org_id = COALESCE(EXCLUDED.org_id, traces.org_id),
                 service_name = COALESCE(EXCLUDED.service_name, traces.service_name),
                 environment = COALESCE(EXCLUDED.environment, traces.environment),
-                api_key_id = COALESCE(EXCLUDED.api_key_id, traces.api_key_id)
+                api_key_id = COALESCE(EXCLUDED.api_key_id, traces.api_key_id),
+                service_version = COALESCE(EXCLUDED.service_version, traces.service_version),
+                start_time = LEAST(COALESCE(EXCLUDED.start_time, EXCLUDED.started_at, traces.start_time), traces.start_time),
+                end_time = GREATEST(COALESCE(EXCLUDED.end_time, EXCLUDED.ended_at, traces.end_time), traces.end_time),
+                duration_ms = COALESCE(
+                    EXTRACT(EPOCH FROM (GREATEST(COALESCE(EXCLUDED.end_time, EXCLUDED.ended_at, traces.end_time), traces.end_time) - LEAST(COALESCE(EXCLUDED.start_time, EXCLUDED.started_at, traces.start_time), traces.start_time))) * 1000,
+                    EXCLUDED.duration_ms,
+                    traces.duration_ms
+                ),
+                span_count = traces.span_count + EXCLUDED.span_count,
+                status = COALESCE(EXCLUDED.status, traces.status),
+                resource_attributes = COALESCE(traces.resource_attributes, EXCLUDED.resource_attributes)
         """
         async with self.pool.acquire() as conn:
             await conn.execute(
                 query,
-                trace_id,
+                str(trace_id),
                 task_id,
                 eval_run_id,
                 json.dumps(input_msg) if input_msg is not None else None,
@@ -108,32 +130,80 @@ class RudderTrimClient:
                 target_org_id,
                 service_name,
                 environment,
-                api_key_id
+                api_key_id,
+                service_version,
+                start_time,
+                end_time,
+                duration_ms,
+                span_count,
+                status,
+                json.dumps(resource_attributes) if resource_attributes else None
             )
 
     async def record_span(
         self,
-        span_id: UUID,
-        trace_id: UUID,
+        span_id: Union[str, UUID],
+        trace_id: Union[str, UUID],
         name: str,
         started_at: datetime,
-        parent_span_id: Optional[UUID] = None,
+        parent_span_id: Optional[Union[str, UUID]] = None,
         attributes: Optional[Dict[str, Any]] = None,
-        ended_at: Optional[datetime] = None
+        ended_at: Optional[datetime] = None,
+        # OTel specific parameters
+        org_id: Optional[UUID] = None,
+        kind: Optional[str] = None,
+        start_time: Optional[datetime] = None,
+        end_time: Optional[datetime] = None,
+        duration_ms: Optional[int] = None,
+        status_code: Optional[str] = None,
+        status_message: Optional[str] = None,
+        events: Optional[List[Dict[str, Any]]] = None,
+        input: Optional[Dict[str, Any]] = None,
+        output: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Store an individual execution span."""
         query = """
-            INSERT INTO spans (id, trace_id, parent_span_id, name, attrs, started_at, ended_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            INSERT INTO spans (
+                id, trace_id, parent_span_id, name, attrs, started_at, ended_at,
+                org_id, kind, start_time, end_time, duration_ms, status_code, status_message, events, input, output
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+            ON CONFLICT (id) DO UPDATE SET
+                parent_span_id = COALESCE(EXCLUDED.parent_span_id, spans.parent_span_id),
+                name = COALESCE(EXCLUDED.name, spans.name),
+                attrs = COALESCE(EXCLUDED.attrs, spans.attrs),
+                started_at = COALESCE(EXCLUDED.started_at, spans.started_at),
+                ended_at = COALESCE(EXCLUDED.ended_at, spans.ended_at),
+                org_id = COALESCE(EXCLUDED.org_id, spans.org_id),
+                kind = COALESCE(EXCLUDED.kind, spans.kind),
+                start_time = COALESCE(EXCLUDED.start_time, spans.start_time),
+                end_time = COALESCE(EXCLUDED.end_time, spans.end_time),
+                duration_ms = COALESCE(EXCLUDED.duration_ms, spans.duration_ms),
+                status_code = COALESCE(EXCLUDED.status_code, spans.status_code),
+                status_message = COALESCE(EXCLUDED.status_message, spans.status_message),
+                events = COALESCE(EXCLUDED.events, spans.events),
+                input = COALESCE(EXCLUDED.input, spans.input),
+                output = COALESCE(EXCLUDED.output, spans.output)
         """
         async with self.pool.acquire() as conn:
             await conn.execute(
                 query,
-                span_id,
-                trace_id,
-                parent_span_id,
+                str(span_id),
+                str(trace_id),
+                str(parent_span_id) if parent_span_id else None,
                 name,
                 json.dumps(attributes) if attributes else None,
                 started_at,
-                ended_at
+                ended_at,
+                org_id,
+                kind,
+                start_time,
+                end_time,
+                duration_ms,
+                status_code,
+                status_message,
+                json.dumps(events) if events else None,
+                json.dumps(input) if input is not None else None,
+                json.dumps(output) if output is not None else None
             )
+

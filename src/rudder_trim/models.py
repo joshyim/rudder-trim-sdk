@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Union
 from datetime import datetime
 from uuid import UUID
 from pydantic import BaseModel, Field
@@ -31,7 +31,7 @@ class EvalRun(BaseModel):
 
 class Trace(BaseModel):
     """A pipeline execution trace."""
-    id: UUID
+    id: Union[str, UUID]
     task_id: Optional[UUID] = None
     eval_run_id: Optional[UUID] = None
     input: Optional[Dict[str, Any]] = None
@@ -46,10 +46,11 @@ class Trace(BaseModel):
 
 class Span(BaseModel):
     """An individual execution span within a trace."""
-    id: UUID
-    trace_id: UUID
-    parent_span_id: Optional[UUID] = None
+    id: Union[str, UUID]
+    trace_id: Union[str, UUID]
+    parent_span_id: Optional[Union[str, UUID]] = None
     name: str
     attrs: Optional[Dict[str, Any]] = None
     started_at: datetime
     ended_at: Optional[datetime] = None
+
