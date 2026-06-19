@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "rudder-trim"
+name = "rudder-trim-sdk"
 version = "0.1.0"
 description = "Python SDK client for logging telemetry traces and spans to the Rudder Trim Backend"
 readme = "README.md"
@@ -14,4 +14,4 @@ dependencies = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/rudder_trim"]
+packages = ["src/rudder_trim_sdk"]

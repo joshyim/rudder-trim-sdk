@@ -1,5 +1,5 @@
-from rudder_trim.client import RudderTrimClient
-from rudder_trim.models import (
+from rudder_trim_sdk.client import RudderTrimClient
+from rudder_trim_sdk.models import (
     TaskCreate,
     TaskResponse,
     TraceMessage,

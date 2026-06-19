@@ -2,7 +2,7 @@ import pytest
 from uuid import uuid4, UUID
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
-from rudder_trim.client import RudderTrimClient
+from rudder_trim_sdk.client import RudderTrimClient
 
 @pytest.fixture
 def mock_pool_and_conn():
