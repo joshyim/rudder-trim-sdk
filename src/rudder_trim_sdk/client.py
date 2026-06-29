@@ -100,7 +100,7 @@ class RudderTrimClient:
                 started_at = LEAST(COALESCE(EXCLUDED.started_at, EXCLUDED.start_time, traces.started_at), traces.started_at),
                 ended_at = GREATEST(COALESCE(EXCLUDED.ended_at, EXCLUDED.end_time, traces.ended_at), traces.ended_at),
                 error = COALESCE(EXCLUDED.error, traces.error),
-                org_id = COALESCE(EXCLUDED.org_id, traces.org_id),
+                org_id = COALESCE(traces.org_id, EXCLUDED.org_id),
                 service_name = COALESCE(EXCLUDED.service_name, traces.service_name),
                 environment = COALESCE(EXCLUDED.environment, traces.environment),
                 api_key_id = COALESCE(EXCLUDED.api_key_id, traces.api_key_id),
@@ -117,6 +117,13 @@ class RudderTrimClient:
                 resource_attributes = COALESCE(traces.resource_attributes, EXCLUDED.resource_attributes)
         """
         async with self.pool.acquire() as conn:
+            # Check if trace exists and belongs to a different organization
+            existing = await conn.fetchrow("SELECT org_id FROM traces WHERE id = $1", str(trace_id))
+            if existing:
+                existing_org_id = existing["org_id"] or UUID("00000000-0000-0000-0000-000000000000")
+                if existing_org_id != target_org_id:
+                    raise ValueError(f"Trace {trace_id} is owned by another organization.")
+
             await conn.execute(
                 query,
                 str(trace_id),
@@ -162,6 +169,7 @@ class RudderTrimClient:
         output: Optional[Dict[str, Any]] = None,
     ) -> None:
         """Store an individual execution span."""
+        target_org_id = org_id or UUID("00000000-0000-0000-0000-000000000000")
         query = """
             INSERT INTO spans (
                 id, trace_id, parent_span_id, name, attrs, started_at, ended_at,
@@ -174,7 +182,7 @@ class RudderTrimClient:
                 attrs = COALESCE(EXCLUDED.attrs, spans.attrs),
                 started_at = COALESCE(EXCLUDED.started_at, spans.started_at),
                 ended_at = COALESCE(EXCLUDED.ended_at, spans.ended_at),
-                org_id = COALESCE(EXCLUDED.org_id, spans.org_id),
+                org_id = COALESCE(spans.org_id, EXCLUDED.org_id),
                 kind = COALESCE(EXCLUDED.kind, spans.kind),
                 start_time = COALESCE(EXCLUDED.start_time, spans.start_time),
                 end_time = COALESCE(EXCLUDED.end_time, spans.end_time),
@@ -186,6 +194,20 @@ class RudderTrimClient:
                 output = COALESCE(EXCLUDED.output, spans.output)
         """
         async with self.pool.acquire() as conn:
+            # Check if referenced trace exists and belongs to a different organization
+            trace_record = await conn.fetchrow("SELECT org_id FROM traces WHERE id = $1", str(trace_id))
+            if trace_record:
+                existing_trace_org = trace_record["org_id"] or UUID("00000000-0000-0000-0000-000000000000")
+                if existing_trace_org != target_org_id:
+                    raise ValueError(f"Trace {trace_id} is owned by another organization.")
+                    
+            # Check if span exists and belongs to a different organization
+            span_record = await conn.fetchrow("SELECT org_id FROM spans WHERE id = $1", str(span_id))
+            if span_record:
+                existing_span_org = span_record["org_id"] or UUID("00000000-0000-0000-0000-000000000000")
+                if existing_span_org != target_org_id:
+                    raise ValueError(f"Span {span_id} is owned by another organization.")
+
             await conn.execute(
                 query,
                 str(span_id),
@@ -195,7 +217,7 @@ class RudderTrimClient:
                 json.dumps(attributes) if attributes else None,
                 started_at,
                 ended_at,
-                org_id,
+                target_org_id,
                 kind,
                 start_time,
                 end_time,

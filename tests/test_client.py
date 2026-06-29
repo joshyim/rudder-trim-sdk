@@ -7,6 +7,7 @@ from rudder_trim_sdk.client import RudderTrimClient
 @pytest.fixture
 def mock_pool_and_conn():
     mock_conn = AsyncMock()
+    mock_conn.fetchrow.return_value = None
     mock_pool = MagicMock()
     
     class MockAcquireContext:
@@ -121,4 +122,45 @@ async def test_record_span(mock_pool_and_conn):
     assert args[1] == str(span_id)
     assert args[2] == str(trace_id)
     assert args[4] == "test_span"
+
+@pytest.mark.asyncio
+async def test_record_trace_cross_tenant_error(mock_pool_and_conn):
+    mock_pool, mock_conn = mock_pool_and_conn
+    client = RudderTrimClient(mock_pool)
+    
+    trace_id = uuid4()
+    org_a = uuid4()
+    org_b = uuid4()
+    
+    # Mock existing trace owned by org_b
+    mock_conn.fetchrow.return_value = {"org_id": org_b}
+    
+    with pytest.raises(ValueError, match="is owned by another organization"):
+        await client.record_trace(
+            trace_id=trace_id,
+            org_id=org_a,
+            started_at=datetime.now(timezone.utc)
+        )
+
+@pytest.mark.asyncio
+async def test_record_span_cross_tenant_trace_error(mock_pool_and_conn):
+    mock_pool, mock_conn = mock_pool_and_conn
+    client = RudderTrimClient(mock_pool)
+    
+    span_id = uuid4()
+    trace_id = uuid4()
+    org_a = uuid4()
+    org_b = uuid4()
+    
+    # Mock existing trace owned by org_b
+    mock_conn.fetchrow.return_value = {"org_id": org_b}
+    
+    with pytest.raises(ValueError, match="is owned by another organization"):
+        await client.record_span(
+            span_id=span_id,
+            trace_id=trace_id,
+            name="test_span",
+            started_at=datetime.now(timezone.utc),
+            org_id=org_a
+        )
 
