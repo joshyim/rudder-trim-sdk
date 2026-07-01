@@ -9,6 +9,8 @@ from rudder_trim_sdk.client import RudderTrimClient
 def mock_http():
     with patch("httpx.AsyncClient") as mock_client_class:
         mock_client_instance = AsyncMock()
+        mock_client_instance.is_closed = False
+        mock_client_class.return_value = mock_client_instance
         mock_client_class.return_value.__aenter__.return_value = mock_client_instance
         yield mock_client_instance
 
@@ -46,6 +48,7 @@ async def test_record_trace(mock_http):
     assert kwargs["json"]["api_key_id"] == str(api_key_uuid)
     assert kwargs["headers"]["x-service-name"] == "test-svc"
     assert kwargs["headers"]["x-environment"] == "test"
+    assert kwargs["headers"]["Authorization"] == "Bearer test_key"
 
 @pytest.mark.asyncio
 async def test_record_span(mock_http):
@@ -70,6 +73,7 @@ async def test_record_span(mock_http):
     assert kwargs["json"]["id"] == str(span_id)
     assert kwargs["json"]["trace_id"] == str(trace_id)
     assert kwargs["json"]["name"] == "test_span"
+    assert kwargs["headers"]["Authorization"] == "Bearer test_key"
 
 @pytest.mark.asyncio
 async def test_record_trace_http_error(mock_http):
@@ -88,5 +92,19 @@ async def test_record_trace_http_error(mock_http):
             trace_id=trace_id,
             started_at=datetime.now(timezone.utc)
         )
+
+@pytest.mark.asyncio
+async def test_client_lifecycle(mock_http):
+    client = RudderTrimClient(base_url="http://mock-api", api_key="test_key")
+    client._get_client()
+    await client.close()
+    mock_http.aclose.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_client_context_manager(mock_http):
+    async with RudderTrimClient(base_url="http://mock-api", api_key="test_key") as client:
+        client._get_client()
+    
+    mock_http.aclose.assert_called_once()
 
 

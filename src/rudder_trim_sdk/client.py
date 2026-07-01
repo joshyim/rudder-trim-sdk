@@ -16,6 +16,23 @@ class RudderTrimClient:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}"
         }
+        self._client: Optional[httpx.AsyncClient] = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None or self._client.is_closed:
+            self._client = httpx.AsyncClient()
+        return self._client
+
+    async def close(self) -> None:
+        """Close the underlying HTTP client."""
+        if self._client is not None and not self._client.is_closed:
+            await self._client.aclose()
+
+    async def __aenter__(self) -> "RudderTrimClient":
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
+        await self.close()
 
     async def record_trace(
         self,
@@ -63,13 +80,13 @@ class RudderTrimClient:
         if environment:
             headers["x-environment"] = environment
 
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"{self.base_url}/api/v1/telemetry/traces",
-                json=payload,
-                headers=headers
-            )
-            response.raise_for_status()
+        client = self._get_client()
+        response = await client.post(
+            f"{self.base_url}/api/v1/telemetry/traces",
+            json=payload,
+            headers=headers
+        )
+        response.raise_for_status()
 
     async def record_span(
         self,
@@ -104,11 +121,11 @@ class RudderTrimClient:
         )
         payload = json.loads(span_obj.model_dump_json())
 
-        async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"{self.base_url}/api/v1/telemetry/spans",
-                json=payload,
-                headers=self.headers
-            )
-            response.raise_for_status()
+        client = self._get_client()
+        response = await client.post(
+            f"{self.base_url}/api/v1/telemetry/spans",
+            json=payload,
+            headers=self.headers
+        )
+        response.raise_for_status()
 
