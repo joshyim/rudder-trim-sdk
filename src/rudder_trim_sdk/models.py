@@ -1,33 +1,7 @@
 from typing import Optional, Dict, Any, List, Union
 from datetime import datetime
 from uuid import UUID
-from pydantic import BaseModel, Field
-
-class TaskCreate(BaseModel):
-    """Schema for parsing and validating an incoming task for ingestion."""
-    title: str = Field(..., description="Title of the evaluation task.")
-    input: str = Field(..., description="The query/input to be evaluated.")
-    acceptable_response: Optional[str] = Field(None, description="Human-readable text describing a good answer.")
-    org_id: Optional[UUID] = Field(None, description="The organization that owns this task.")
-
-class TaskResponse(TaskCreate):
-    """Schema representing an evaluation task as returned from the DB."""
-    task_id: UUID
-    created_at: str
-
-class TraceMessage(BaseModel):
-    message: str
-    role: str
-    metadata: Optional[Dict[str, Any]] = None
-
-class EvalRun(BaseModel):
-    id: UUID
-    org_id: Optional[UUID] = None
-    initiated_at: datetime
-    started_at: Optional[datetime] = None
-    ended_at: Optional[datetime] = None
-    total_tasks: int
-    status: str
+from pydantic import BaseModel
 
 class Trace(BaseModel):
     """A pipeline execution trace."""
@@ -53,4 +27,5 @@ class Span(BaseModel):
     attrs: Optional[Dict[str, Any]] = None
     started_at: datetime
     ended_at: Optional[datetime] = None
+
 
