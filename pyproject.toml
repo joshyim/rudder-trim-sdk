@@ -9,7 +9,7 @@ description = "Python SDK client for logging telemetry traces and spans to the R
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "asyncpg>=0.31.0",
+    "httpx>=0.28.0",
     "pydantic>=2.13.4",
 ]
 
