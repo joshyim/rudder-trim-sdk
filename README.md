@@ -4,6 +4,12 @@ Python SDK client for logging telemetry traces and spans to the Rudder Trim Back
 
 ## Installation
 
+Using `uv` (recommended):
+```bash
+uv add rudder-trim-sdk
+```
+
+Using `pip`:
 ```bash
 pip install rudder-trim-sdk
 ```
