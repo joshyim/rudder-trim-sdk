@@ -1,6 +1,6 @@
 import json
 from typing import List, Optional, Dict, Any, Union
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 import httpx
 
@@ -64,7 +64,7 @@ class RudderTrimClient:
             eval_run_id=eval_run_id,
             input=input_msg,
             response=response_msg,
-            started_at=started_at or datetime.now(),
+            started_at=started_at or datetime.now(timezone.utc),
             ended_at=ended_at,
             error=error,
             org_id=org_id,
