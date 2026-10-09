@@ -39,7 +39,7 @@ async def test_record_trace(mock_http):
     
     mock_http.post.assert_called_once()
     args, kwargs = mock_http.post.call_args
-    assert args[0] == "http://mock-api/api/v1/telemetry/traces"
+    assert args[0] == "http://mock-api/api/v1/traces"
     assert kwargs["json"]["id"] == str(trace_id)
     assert kwargs["json"]["task_id"] == str(task_id)
     assert kwargs["json"]["org_id"] == str(org_uuid)
@@ -69,7 +69,7 @@ async def test_record_span(mock_http):
     
     mock_http.post.assert_called_once()
     args, kwargs = mock_http.post.call_args
-    assert args[0] == "http://mock-api/api/v1/telemetry/spans"
+    assert args[0] == "http://mock-api/api/v1/spans"
     assert kwargs["json"]["id"] == str(span_id)
     assert kwargs["json"]["trace_id"] == str(trace_id)
     assert kwargs["json"]["name"] == "test_span"

@@ -14,6 +14,24 @@ Using `pip`:
 pip install rudder-trim-sdk
 ```
 
+## Compatibility
+
+| SDK Version | Backend (Legacy Paths) | Backend (New ADR 0001 Paths) |
+| :--- | :--- | :--- |
+| **SDK 0.1.0** | Works | 404 on ingest |
+| **SDK $\ge$ 0.1.1** | 404 on ingest | Works |
+
+> [!IMPORTANT]
+> **Clean Break:** SDK versions $\ge$ 0.1.1 require a Rudder Trim backend running the new REST endpoints (`/api/v1/traces` and `/api/v1/spans`). SDK 0.1.0 is not supported against newer backends.
+
+## Backend Service Configuration (`base_url`)
+
+When configuring `base_url` for `RudderTrimClient`:
+- **Local Dev:** In local development running combined mode (e.g. `http://localhost:8765`), `base_url` can point directly to the combined server.
+- **Test / Production (Split Mode):** In multi-service deployments with separated `SERVICE_MODE` routers, `base_url` **must point directly to the Ingestion Service**.
+- **Important:** If `base_url` is mistakenly pointed at the Dashboard Service, requests will receive **HTTP 405 (Method Not Allowed)** rather than 404, because the Dashboard service only exposes read routes (`GET /api/v1/traces`).
+
+
 ## Quick Start
 
 ### Using the Async Context Manager (Recommended)

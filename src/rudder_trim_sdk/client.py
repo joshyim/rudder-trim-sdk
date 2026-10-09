@@ -82,7 +82,7 @@ class RudderTrimClient:
 
         client = self._get_client()
         response = await client.post(
-            f"{self.base_url}/api/v1/telemetry/traces",
+            f"{self.base_url}/api/v1/traces",
             json=payload,
             headers=headers
         )
@@ -123,7 +123,7 @@ class RudderTrimClient:
 
         client = self._get_client()
         response = await client.post(
-            f"{self.base_url}/api/v1/telemetry/spans",
+            f"{self.base_url}/api/v1/spans",
             json=payload,
             headers=self.headers
         )
